@@ -103,6 +103,20 @@ details summary{cursor:pointer;font-weight:600}
 .sw input:checked+span{background:var(--ok)}.sw input:checked+span:before{transform:translateX(20px)}
 .tok .big{font-size:1.2rem;overflow-wrap:anywhere}
 
+:root[data-theme=dark]{--gt:#8fb2ff;--g2:#1b2a4a;--bg:#0e1424;--tx:#e8edf8;--card:#172036;--mut:#9aa9c6;--bd:#2a3858;--nav:#121a2e}
+:root[data-theme=light]{--gt:#12306b;--g2:#e8eefb;--bg:#f2f5fa;--tx:#14203a;--card:#fff;--mut:#5d6b85;--bd:#d9e0ee;--nav:#fff}
+.irow{display:flex;gap:8px;align-items:center}.irow input,.irow select{flex:1;min-width:0}
+.sqb{width:46px;height:46px;flex:none;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-size:1.2rem;cursor:pointer}
+.tabs3{display:flex;background:var(--g2);border-radius:12px;padding:4px;margin:8px 0}.tabs3 button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-weight:700;color:var(--mut);cursor:pointer;font-size:.88rem}.tabs3 button.on{background:var(--card);color:var(--gt);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.plans3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.plan3{background:#fff6d6;border:1.5px solid #f0d77a;border-radius:14px;padding:12px 4px;text-align:center;cursor:pointer;color:#14203a;display:flex;flex-direction:column;gap:2px}
+.plan3 b{font-size:1.15rem}.plan3 small{color:#6b5d20;font-size:.72rem}.plan3 span{font-weight:800;color:#12306b;margin-top:4px}
+.plan3.sel{outline:3px solid var(--g);background:#ffefb0}
+.stat2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat2 div{background:var(--g2);border-radius:12px;padding:10px}.stat2 b{display:block;font-size:1.1rem}
+.lowbal{background:#fff0c7;color:#8a6200;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:600;font-size:.9rem;cursor:pointer}
+.bar{height:10px;background:var(--bd);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+select{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:1rem}
+
 </style>
 </head>
 <body>
@@ -320,7 +334,7 @@ function detectNet(ph){if(ph.length<4)return null;const p=ph.slice(0,4);for(cons
 
 /* ================= CUSTOMER APP ================= */
 const V={};
-const PARENT={data:'svc',airtime:'svc',elec:'svc',cable:'svc',exam:'svc',finder:'svc',receipt:'history',sched:'me',refer:'me',upgrade:'me',pin:'me'};
+const PARENT={ben:'me',spend:'me',profit:'me',borrow:'me',later:'me',data:'svc',airtime:'svc',elec:'svc',cable:'svc',exam:'svc',finder:'svc',receipt:'history',sched:'me',refer:'me',upgrade:'me',pin:'me'};
 const go=to=>{location.hash='#'+to};
 function back(){const p=(location.hash||'#home').slice(1).split('/')[0];if(p==='admin'){adminBack();return}go(PARENT[p]||'home')}
 const SVC=[['data','📶','Data','Data'],['airtime','📞','Airtime','Katin waya'],['elec','💡','Electricity','Wutar lantarki'],['cable','📺','Cable TV','Talabijin'],['exam','🎓','Exam PINs','Katin jarabawa'],['finder','🔍','Plan finder','Nemo mafi arha']];
@@ -390,18 +404,19 @@ function demoAccount(){
 }
 
 /* ---------- generic confirm (PIN) ---------- */
-function confirmModal(lines,price,onOk){
+function confirmModal(lines,price,onOk,later){
   const u=me();closeModal();
   const m=document.createElement('div');m.id='modal';m.className='modal';
   m.innerHTML=`<div class="sheet"><h3>${U('Tabbatar','Confirm')}</h3><div class="sum">${lines.map(l=>`<div class="li"><span>${esc(l[0])}</span><b>${esc(l[1])}</b></div>`).join('')}<div class="li"><span>${U('Za ka biya','You pay')}</span><b>${naira(price)}</b></div><div class="li"><span>${U('Wallet','Wallet')}</span><b>${naira(u.bal)}</b></div></div>
   <div class="lbl">PIN</div><input id="pinc" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div id="perr" class="err"></div>
-  <button class="btn" id="cbtn">${U('Biya','Pay')}</button><button class="btn2" onclick="closeModal()">${U('Soke','Cancel')}</button></div>`;
+  <button class="btn" id="cbtn">${U('Biya','Pay')}</button>${later?`<button class="btn2" id="lbtn">⏰ ${U('Ajiye a biya daga baya','Save as pay later')}</button>`:''}<button class="btn2" onclick="closeModal()">${U('Soke','Cancel')}</button></div>`;
   document.body.appendChild(m);
   $('#cbtn').onclick=()=>{
     if($('#pinc').value!==u.pin){$('#perr').textContent=U('PIN ba daidai ba.','Wrong PIN.');return}
     if(u.bal<price){$('#perr').innerHTML=U('Kuɗin wallet bai isa ba. ','Not enough balance. ')+`<a href="#fund" onclick="closeModal()">${U('Ƙara kuɗi','Fund wallet')}</a>`;return}
     closeModal();onOk();
   };
+  if(later)$('#lbtn').onclick=()=>{u.later=[{id:Date.now(),item:later}].concat(u.later||[]).slice(0,30);saveDB();closeModal();toast(U('An ajiye','Saved'))};
   setTimeout(()=>{const p=$('#pinc');if(p)p.focus()},50);
 }
 function runBuy(item){
@@ -423,6 +438,7 @@ V.home=(a,u)=>{
   return{t:U('Gida','Home'),h:`
   ${DB.cfg.announce?`<div class="ann">📢 ${esc(DB.cfg.announce)}</div>`:''}
   <div class="wallet"><small>${U('Kuɗin wallet','Wallet balance')}</small><div class="wb">${bnaira(u.bal)}</div><div class="wrow"><span class="tier">⭐ ${U(TIERN[tierOf(u)][0],TIERN[tierOf(u)][1])}</span><button class="btn sm gold" onclick="go('fund')">+ ${U('Ƙara kuɗi','Fund wallet')}</button></div></div>
+  ${u.bal<500?`<div class="lowbal" onclick="go('fund')">⚠️ ${U('Kuɗin wallet ya yi ƙasa. Ƙara kuɗi.','Low wallet balance. Tap to fund.')}</div>`:''}
   <h3 class="sec">${U('Ayyuka','Services')}</h3>${svcGrid()}
   <div class="card" onclick="go('refer')" style="cursor:pointer"><b>🎁 ${U('Gayyaci aboki, ka samu','Invite a friend, earn')} ${naira(DB.cfg.refBonus)}</b><div class="sub" style="margin:2px 0 0">${U('Lambarka','Your code')}: <b>${u.ref}</b></div></div>
   <h3 class="sec">${U('Kwanan nan','Recent')}</h3><div class="card">${rec.length?rec.map(txRow).join(''):`<p class="sub">${U('Babu ciniki tukuna.','No transactions yet.')}</p>`}</div>
@@ -446,26 +462,36 @@ function setPhone(k,p){ST[k].phone=p;const e=$('#ph');if(e)e.value=p;onPhone(k)}
 const beneChips=(u,k)=>(u.bene||[]).slice(0,6).map(b=>`<button class="chip" onclick="setPhone('${k}','${b}')">${b}</button>`).join('');
 
 /* ---------- data ---------- */
-const CATS=[[1,'Daily','Na rana'],[7,'Weekly','Na mako'],[30,'Monthly','Na wata']];
+const CATS=[[0,'All','Duka'],[1,'Daily','Na rana'],[7,'Weekly','Na mako'],[30,'Monthly','Na wata']];
+const TMUL={SME:1,Gifting:1.08,Corporate:.97};
+D.type='SME';D.cat=0;
+const tPrice=(i,u)=>r5(dataPrice(D.net,i,tierOf(u))*TMUL[D.type]),tCost=i=>Math.round(dataCost(D.net,i)*TMUL[D.type]);
+const inCat=p=>D.cat===0||(D.cat===1?p[2]<=1:D.cat===7?(p[2]>1&&p[2]<=7):p[2]>7);
 V.data=(a,u)=>({t:U('Sayen data','Buy data'),h:`
-<div class="card"><div class="lbl">${U('Lambar waya','Phone number')}</div><input id="ph" inputmode="numeric" maxlength="11" value="${esc(D.phone)}" oninput="D.phone=this.value;onPhone('D')" placeholder="080..."><div class="chips">${beneChips(u,'D')}</div></div>
-<div class="card"><div class="lbl">${U('Hanyar sadarwa','Network')}</div><div class="chips" id="netBox"></div><div class="sub" id="detBox"></div></div>
-<div class="card"><div class="chips" id="catBox"></div><div class="plans" id="planBox"></div></div>
+<div class="card"><div class="lbl">${U('Hanyar sadarwa','Network')}</div><div class="chips" id="netBox"></div><div class="sub" id="detBox"></div>
+<div class="lbl">${U('Lambar mai karɓa','Recipient number')}</div><div class="irow"><input id="ph" inputmode="numeric" maxlength="11" value="${esc(D.phone)}" oninput="D.phone=this.value;onPhone('D')" placeholder="080..."><button class="sqb" onclick="pickContact('D')" title="Contacts">📇</button></div>
+<div class="irow" style="margin-top:8px"><select id="bsel" onchange="if(this.value)setPhone('D',this.value)"><option value="">${U('Abokai (Beneficiary)','Beneficiary')}</option>${(u.bene||[]).map(b=>`<option value="${b}">${b}</option>`).join('')}</select><button class="btn2 sm" style="margin:0;width:auto" onclick="setPhone('D','${u.phone}')">📱 ${U('Wayata','My Phone')}</button></div></div>
+<div class="tabs3">${Object.keys(TMUL).map(k=>`<button class="${D.type===k?'on':''}" onclick="D.type='${k}';D.plan=null;renderPlans()">${k}</button>`).join('')}</div>
+<div class="chips" id="catBox"></div>
+<h3 class="sec" id="plcount"></h3><div class="plans3" id="planBox"></div>
 <button class="btn" onclick="dataBuy()">${U('Ci gaba','Continue')} ➜</button>`,
 after:()=>{netChips('D','netBox');renderPlans();onPhone('D')}});
 function renderPlans(){
   const u=me(),cb=$('#catBox'),pb=$('#planBox');if(!cb||!pb)return;
   cb.innerHTML=CATS.map(c=>`<button class="chip ${D.cat===c[0]?'on':''}" onclick="D.cat=${c[0]};D.plan=null;renderPlans()">${U(c[2],c[1])}</button>`).join('');
-  pb.innerHTML=PLANS.map((p,i)=>p[2]===D.cat?`<button class="plan ${D.plan===i?'sel':''}" onclick="D.plan=${i};renderPlans()"><b>${p[0]}</b><small>${p[2]} ${U('kwana','day(s)')}</small><span>${naira(dataPrice(D.net,i,tierOf(u)))}</span></button>`:'').join('');
+  const list=PLANS.map((p,i)=>[p,i]).filter(x=>inCat(x[0]));
+  $('#plcount').innerHTML=U('Plans da ake da su','Available Plans')+' <small class="sub">'+list.length+' plans</small>';
+  pb.innerHTML=list.map(([p,i])=>`<button class="plan3 ${D.plan===i?'sel':''}" onclick="D.plan=${i};renderPlans()"><b>${p[0]}</b><small>${p[2]} ${p[2]===1?'day':'days'}</small><span>${naira(tPrice(i,u))}</span></button>`).join('');
 }
+async function pickContact(k){try{const r=await navigator.contacts.select(['tel'],{multiple:false});if(r[0]&&r[0].tel[0])setPhone(k,r[0].tel[0].replace(/[^\d+]/g,'').replace(/^\+234/,'0'))}catch(e){toast(U('Wayarka ba ta goyi bayan wannan ba. Rubuta lambar.','Contact picker not supported here. Type the number.'))}}
 function dataBuy(){
   const u=me();
   if(svcOff(D.net))return;
   if(!/^0\d{10}$/.test(D.phone))return toast(U('Shigar da lambar waya mai lamba 11.','Enter an 11-digit phone number.'));
   if(D.plan===null)return toast(U('Zaɓi fakiti.','Choose a plan.'));
-  const p=PLANS[D.plan],price=dataPrice(D.net,D.plan,tierOf(u)),n=NN(D.net).n;
-  const item={type:'data',desc:n+' '+p[0]+' ('+p[2]+'d) → '+D.phone,price,cost:dataCost(D.net,D.plan),det:{phone:D.phone,net:D.net,plan:p[0],days:p[2]}};
-  confirmModal([[U('Hanyar sadarwa','Network'),n],[U('Fakiti','Plan'),p[0]+' / '+p[2]+'d'],[U('Waya','Phone'),D.phone]],price,()=>runBuy(item));
+  const p=PLANS[D.plan],price=tPrice(D.plan,u),n=NN(D.net).n;
+  const item={type:'data',desc:n+' '+D.type+' '+p[0]+' ('+p[2]+'d) → '+D.phone,price,cost:tCost(D.plan),det:{phone:D.phone,net:D.net,plan:p[0],days:p[2]}};
+  confirmModal([[U('Hanyar sadarwa','Network'),n],[U('Fakiti','Plan'),D.type+' '+p[0]+' / '+p[2]+'d'],[U('Waya','Phone'),D.phone]],price,()=>runBuy(item),item);
 }
 
 /* ---------- airtime ---------- */
@@ -594,18 +620,44 @@ V.receipt=(a,u)=>{
 function copyTxt(s){try{navigator.clipboard.writeText(s);toast('✅')}catch(e){}}
 
 /* ---------- me / upgrade / pin / refer / auto-buy ---------- */
-V.me=(a,u)=>({t:U('Ni','Me'),h:`
-<div class="card center"><div class="avatar">${esc(u.name.slice(0,1).toUpperCase())}</div><h2 style="margin:6px 0 0">${esc(u.name)}</h2><div class="sub">${u.phone}</div><span class="tier">⭐ ${U(TIERN[tierOf(u)][0],TIERN[tierOf(u)][1])}</span></div>
-<div class="menu">
-<button onclick="go('upgrade')">⭐ ${U('Hau matakin asusu (rangwame)','Upgrade account (better prices)')}</button>
-<button onclick="go('refer')">🎁 ${U('Gayyaci aboki','Refer and earn')}</button>
-<button onclick="go('sched')">⏰ ${U('Siyayyar data kai-tsaye','Auto-buy data')}</button>
-<button onclick="go('pin')">🔑 ${U('Canza PIN','Change PIN')}</button>
-<a href="https://wa.me/${DB.cfg.support}" target="_blank" rel="noopener">💬 ${U('Taimako a WhatsApp','Support on WhatsApp')}</a>
-<a href="https://whatsapp.com/channel/0029VbDxOkt72WU1LQgF6w05" target="_blank" rel="noopener">📢 ${U('Bi tashar WhatsApp','Follow our WhatsApp channel')}</a>
-</div>${langChips()}
+const ME={tab:'sec'};
+V.me=(a,u)=>{const t=ME.tab,row=(ic,tx,go)=>`<button onclick="${go}">${ic} ${tx}</button>`;
+  const tabs=`<div class="tabs3">${[['sec','Security'],['app','Appearance'],['help','Help Center']].map(x=>`<button class="${t===x[0]?'on':''}" onclick="ME.tab='${x[0]}';route(true)">${x[1]}</button>`).join('')}</div>`;
+  let body='';
+  if(t==='sec')body=`<div class="menu">${row('🔢',U('Canza PIN','Change PIN'),"go('pin')")}${row('🐷',U('Kashe & Ajiya','Spend & Save'),"go('spend')")}${row('👥',U('Abokai (Beneficiaries)','Beneficiaries'),"go('ben')")}${row('📈','Profit Management',"go('profit')")}${row('💸',U('Masu bashi (Borrowers)','Borrowers'),"go('borrow')")}${row('⏰',U('Biya daga baya','Pay later')+((u.later||[]).length?' ('+u.later.length+')':''),"go('later')")}${row('⭐',U('Hau matakin asusu','Upgrade account'),"go('upgrade')")}${row('🎁',U('Gayyaci aboki','Refer and earn'),"go('refer')")}${row('🔁',U('Siyayyar data kai-tsaye','Auto-buy data'),"go('sched')")}</div>`;
+  if(t==='app')body=`<div class="card"><div class="lbl">${U('Yare','Theme')}</div><div class="chips">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(x=>`<button class="chip ${(DB.ui.theme||'auto')===x[0]?'on':''}" onclick="setTheme('${x[0]}')">${x[1]}</button>`).join('')}</div><div class="lbl">${U('Harshe','Language')}</div>${langChips()}<div class="lbl">${U('Ɓoye balance','Hide balance')}</div><div class="chips"><button class="chip ${DB.ui.hide?'on':''}" onclick="DB.ui.hide=true;saveDB();route(true)">${U('Ɓoye','Hidden')}</button><button class="chip ${!DB.ui.hide?'on':''}" onclick="DB.ui.hide=false;saveDB();route(true)">${U('Nuna','Shown')}</button></div></div>`;
+  if(t==='help')body=`<div class="menu"><a href="tel:${DB.cfg.support}">📞 ${U('Kira mu','Call us')}: ${DB.cfg.support}</a><a href="https://wa.me/${DB.cfg.support}" target="_blank" rel="noopener">💬 ${U('Taimako a WhatsApp','Support on WhatsApp')}</a><a href="https://whatsapp.com/channel/0029VbDxOkt72WU1LQgF6w05" target="_blank" rel="noopener">📢 ${U('Bi tashar WhatsApp','Follow our WhatsApp channel')}</a></div>`;
+  return{t:U('Ni','Me'),h:`<div class="card center"><div class="avatar">${esc(u.name.slice(0,1).toUpperCase())}</div><h2 style="margin:6px 0 0">${esc(u.name)}</h2><div class="sub">UID: ${u.id} · ${u.phone}</div><span class="tier">⭐ ${U(TIERN[tierOf(u)][0],TIERN[tierOf(u)][1])}</span></div>${tabs}${body}
 <button class="btn2" onclick="logout()">${U('Fita','Logout')}</button>
-<div class="foot"><img class="logo sm" src="${LOGO}" alt=""><br>${esc(DB.cfg.biz)} · ATM Digital Solutions &amp; Services<br><a href="#admin">Admin (demo)</a></div>`});
+<div class="foot"><img class="logo sm" src="${LOGO}" alt=""><br>${esc(DB.cfg.biz)} · ATM Digital Solutions &amp; Services<br><a href="#admin">Admin (demo)</a></div>`}};
+function setTheme(k){DB.ui.theme=k;saveDB();applyTheme();route(true)}
+function applyTheme(){const k=DB.ui.theme||'auto';document.documentElement.dataset.theme=k==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):k}
+applyTheme();
+
+/* ---------- new pages ---------- */
+V.ben=(a,u)=>({t:U('Abokai (Beneficiaries)','Beneficiaries'),h:`<div class="card"><input id="bn" placeholder="${U('Lambar waya','Phone number')}" inputmode="numeric" maxlength="11"><button class="btn" onclick="addBen()">${U('Ƙara','Add')}</button></div><div class="card">${(u.bene||[]).length?(u.bene||[]).map(b=>`<div class="li"><div class="g"><b>${b}</b></div><button class="del" onclick="delBen('${b}')">${U('Goge','Delete')}</button></div>`).join(''):`<p class="sub">—</p>`}</div>`});
+function addBen(){const u=me(),p=val('bn');if(!/^0\d{10}$/.test(p))return toast(U('Lambar waya mai lamba 11','Enter an 11-digit number'));u.bene=[p].concat((u.bene||[]).filter(x=>x!==p)).slice(0,30);saveDB();route(true)}
+function delBen(p){const u=me();u.bene=(u.bene||[]).filter(x=>x!==p);saveDB();route(true)}
+V.later=(a,u)=>({t:U('Biya daga baya','Pay later'),h:`<div class="card">${(u.later||[]).length?u.later.map(l=>`<div class="li"><div class="g"><b>${esc(l.item.desc)}</b><small>${naira(l.item.price)}</small></div><button class="btn sm" onclick="payLater(${l.id})">${U('Biya','Pay')}</button><button class="del" onclick="delLater(${l.id})">✕</button></div>`).join(''):`<p class="sub">${U('Babu abin da aka ajiye. Yi amfani da "Ajiye a biya daga baya" lokacin siya.','Nothing saved. Use "Save as pay later" when buying.')}</p>`}</div>`});
+function payLater(id){const u=me(),l=(u.later||[]).find(x=>x.id===id);if(!l)return;confirmModal([[U('Ciniki','Item'),l.item.desc]],l.item.price,()=>{u.later=u.later.filter(x=>x.id!==id);saveDB();runBuy(l.item)})}
+function delLater(id){const u=me();u.later=(u.later||[]).filter(x=>x.id!==id);saveDB();route(true)}
+V.spend=(a,u)=>{const m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);const by={};let tot=0;
+  DB.tx.filter(t=>t.uid===u.id&&t.d>=m0.getTime()&&t.amt<0&&['data','airtime','elec','cable','exam'].includes(t.type)&&t.st!=='failed').forEach(t=>{by[t.type]=(by[t.type]||0)-t.amt;tot-=t.amt});
+  const sv=u.save||{bal:0,goal:0},pc=sv.goal?Math.min(100,Math.round(100*sv.bal/sv.goal)):0;
+  return{t:U('Kashe & Ajiya','Spend & Save'),h:`<div class="card"><h3>${U('Kashewar wannan watan','Spent this month')}</h3><div class="big">${bnaira(tot)}</div>${Object.keys(by).map(k=>`<div style="margin-top:8px"><div class="li" style="border:0;padding:0"><span>${TI[k]} ${k}</span><b>${naira(by[k])}</b></div><div class="bar"><i style="width:${Math.round(100*by[k]/tot)}%"></i></div></div>`).join('')}</div>
+<div class="card"><h3>🐷 ${U('Ajiya','Savings pot')}</h3><div class="big">${bnaira(sv.bal)}</div><div class="sub">${U('Buri','Goal')}: ${naira(sv.goal)}</div><div class="bar"><i style="width:${pc}%"></i></div>
+<div class="lbl">${U('Buri (₦)','Goal (₦)')}</div><input id="sg" inputmode="numeric" value="${sv.goal||''}"><button class="btn2" onclick="saveGoal()">${U('Ajiye buri','Save goal')}</button>
+<div class="lbl">${U('Adadi (₦)','Amount (₦)')}</div><input id="sa" inputmode="numeric"><div class="row"><button class="btn" onclick="moveSave(1)">${U('Saka a ajiya','Move to savings')}</button><button class="btn2" onclick="moveSave(-1)">${U('Cire','Withdraw')}</button></div></div>`}};
+function saveGoal(){const u=me();u.save=u.save||{bal:0,goal:0};u.save.goal=Math.max(0,+val('sg')||0);saveDB();route(true)}
+function moveSave(d){const u=me();u.save=u.save||{bal:0,goal:0};const a=Math.floor(+val('sa')||0);if(a<=0)return toast(U('Shigar da adadi','Enter amount'));
+  confirmModal([[U('Aiki','Action'),d>0?U('Saka a ajiya','Move to savings'):U('Cire daga ajiya','Withdraw')],[U('Adadi','Amount'),naira(a)]],d>0?a:0,()=>{if(d>0){post(u,-a,'debit','Moved to savings');u.save.bal+=a}else{if(u.save.bal<a)return toast(U('Ajiyar ba ta isa ba','Not enough in savings'));u.save.bal-=a;post(u,a,'credit','Withdrawn from savings')}saveDB();route(true)})}
+V.profit=(a,u)=>{const t=DB.tx.filter(x=>x.uid===u.id&&x.st==='success'&&x.charged!=null),rev=t.reduce((s,x)=>s+x.charged,0),cost=t.reduce((s,x)=>s-x.amt,0),un=DB.tx.filter(x=>x.uid===u.id&&x.st==='success'&&x.amt<0&&x.charged==null&&['data','airtime','elec','cable','exam'].includes(x.type)).length;
+  return{t:'Profit Management',h:`<div class="card"><div class="stat2"><div><small>${U('Kuɗin shiga','Revenue')}</small><b>${naira(rev)}</b></div><div><small>${U('Kuɗin da ka kashe','Your cost')}</small><b>${naira(cost)}</b></div><div><small>${U('Riba','Profit')}</small><b class="pos">${naira(rev-cost)}</b></div><div><small>${U('Ciniki','Sales')}</small><b>${t.length}</b></div></div><p class="sub">${U('Buɗe rasit ka rubuta abin da ka caji abokin ciniki. Babu bayani: ','Open a receipt and enter what you charged your customer. Without a note: ')}${un}</p></div>`}};
+V.borrow=(a,u)=>{const l=u.borrow||[],owed=l.reduce((s,x)=>s+x.amt-x.paid,0);
+  return{t:'Borrowers',h:`<div class="card center"><div class="sub">${U('Jimillar bashi','Total owed to you')}</div><div class="big">${naira(owed)}</div></div><div class="card"><input id="bw" placeholder="${U('Suna','Name')}"><input id="bp" inputmode="numeric" placeholder="₦" style="margin-top:8px"><input id="bt" placeholder="${U('Bayani','Note')}" style="margin-top:8px"><button class="btn" onclick="addBw()">${U('Ƙara','Add')}</button></div><div class="card">${l.length?l.map(x=>`<div class="li"><div class="g"><b>${esc(x.name)}</b><small>${naira(x.paid)} / ${naira(x.amt)} · ${esc(x.note||'')}</small></div>${x.paid<x.amt?`<button class="btn sm" onclick="bwPaid(${x.id})">${U('Ya biya','Paid')}</button>`:'<span class="pos">✔</span>'}<button class="del" onclick="bwDel(${x.id})">✕</button></div>`).join(''):`<p class="sub">—</p>`}</div>`}};
+function addBw(){const u=me(),a=Math.floor(+val('bp')||0),n=val('bw').trim();if(!n||a<=0)return toast(U('Suna da adadi','Name and amount needed'));u.borrow=[{id:Date.now(),name:n.slice(0,40),amt:a,paid:0,note:val('bt').slice(0,80)}].concat(u.borrow||[]);saveDB();route(true)}
+function bwPaid(id){const u=me(),x=(u.borrow||[]).find(r=>r.id===id);if(x){x.paid=x.amt;saveDB();route(true)}}
+function bwDel(id){const u=me();u.borrow=(u.borrow||[]).filter(r=>r.id!==id);saveDB();route(true)}
 V.upgrade=(a,u)=>{const t=tierOf(u);return{t:U('Hau matakin asusu','Upgrade account'),h:TIERS.map(k=>`<div class="card ${k===t?'best':''}"><div class="li"><div class="g"><b>⭐ ${U(TIERN[k][0],TIERN[k][1])}</b><small>${U('Ribar data','Data margin')}: ${(DB.cfg.margin[k]*100).toFixed(0)}% · ${U('Ragin airtime','Airtime discount')}: ${(DB.cfg.airDisc[k]*100).toFixed(1)}%</small></div>${k===t?`<span class="pill success">${U('Naka','Current')}</span>`:k==='user'?'':`<b>${naira(DB.cfg.up[k])}</b>`}</div>${k!==t&&k!=='user'&&TIERS.indexOf(k)>TIERS.indexOf(t)?`<button class="btn" onclick="doUpgrade('${k}')">${U('Hau','Upgrade')}</button>`:''}</div>`).join('')}};
 function doUpgrade(k){const fee=DB.cfg.up[k];confirmModal([[U('Matakin','Tier'),TIERN[k][1]]],fee,()=>{const u=me();post(u,-fee,'upgrade','Upgrade to '+TIERN[k][1]);u.tier=k;saveDB();toast('⭐ '+TIERN[k][1]);route(true)})}
 V.pin=()=>({t:U('Canza PIN','Change PIN'),h:`<div class="card"><div class="lbl">${U('PIN na yanzu','Current PIN')}</div><input id="op" type="password" inputmode="numeric" maxlength="4"><div class="lbl">${U('Sabon PIN','New PIN')}</div><input id="np" type="password" inputmode="numeric" maxlength="4"><div id="aerr" class="err"></div><button class="btn" onclick="changePin()">${U('Ajiye','Save')}</button></div>`});
